@@ -12,3 +12,88 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum RoleName {
+  MANAGER
+  SUPPORT
+  USER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model Role {
+  id    Int      @id @default(autoincrement())
+  name  RoleName @unique
+  users User[]
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  roleId    Int
+  role      Role     @relation(fields: [roleId], references: [id])
+  createdAt DateTime @default(now())
+
+  createdTickets  Ticket[]          @relation("CreatedTickets")
+  assignedTickets Ticket[]          @relation("AssignedTickets")
+  comments        TicketComment[]
+  statusChanges   TicketStatusLog[]
+}
+
+model Ticket {
+  id          Int            @id @default(autoincrement())
+  title       String
+  description String
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+
+  createdBy Int
+  creator   User @relation("CreatedTickets", fields: [createdBy], references: [id])
+
+  assignedTo Int?
+  assignee   User? @relation("AssignedTickets", fields: [assignedTo], references: [id])
+
+  createdAt DateTime @default(now())
+
+  comments   TicketComment[]
+  statusLogs TicketStatusLog[]
+}
+
+model TicketComment {
+  id       Int    @id @default(autoincrement())
+  ticketId Int
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+
+  comment   String
+  createdAt DateTime @default(now())
+}
+
+model TicketStatusLog {
+  id       Int    @id @default(autoincrement())
+  ticketId Int
+  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  oldStatus TicketStatus
+  newStatus TicketStatus
+
+  changedBy Int
+  user      User @relation(fields: [changedBy], references: [id])
+
+  changedAt DateTime @default(now())
+}
